@@ -68,8 +68,8 @@ class TreeGrafter:
         annotations: str | os.PathLike | None = None,
         *,
         threads: int = 0,
-        Z: float = DEFAULT_Z,
-        E: float = DEFAULT_E,
+        Z: float | None = DEFAULT_Z,
+        E: float | None = DEFAULT_E,
         domE: float | None = None,
         incE: float | None = None,
         incdomE: float | None = None,
@@ -83,11 +83,16 @@ class TreeGrafter:
             raise FileNotFoundError(f"Tree_MSF directory not found: {msf_dir}")
         if self.annotations is not None and not self.annotations.exists():
             raise FileNotFoundError(f"PAINT annotations not found: {annotations}")
+        if threads < 0:
+            raise ValueError(f"threads must be 0 or more: {threads}")
         with HMMFile(self.hmm) as fh:
             self.pressed = fh.is_pressed()
         self._paint = None  # PANTHER's PAINT file, by family
-        if self.annotations is not None and self.annotations.is_file():
-            self._paint = paint.read(self.annotations)
+        if self.annotations is not None:
+            if not self.annotations.is_dir():
+                self._paint = paint.read(self.annotations)
+            elif not any(self.annotations.glob("PTHR*.json")):
+                raise FileNotFoundError(f"no PAINT annotations in {annotations}")
         self.threads = threads
         self.options = dict(
             Z=Z,
@@ -105,6 +110,9 @@ class TreeGrafter:
         ``sequences`` is a FASTA file, or ``(name, sequence)`` pairs.
         """
         if isinstance(sequences, (str, os.PathLike)):
+            path = Path(sequences)
+            if path.is_file() and path.stat().st_size == 0:
+                return []  # pyhmmer does not read empty files
             with SequenceFile(sequences, digital=True, alphabet=AMINO) as fh:
                 block = fh.read_block()
         else:

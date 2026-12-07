@@ -70,8 +70,8 @@ def best_domains(
     sequences,
     *,
     cpus: int = 0,
-    Z: float = DEFAULT_Z,
-    E: float = DEFAULT_E,
+    Z: float | None = DEFAULT_Z,
+    E: float | None = DEFAULT_E,
     domE: float | None = None,
     incE: float | None = None,
     incdomE: float | None = None,
@@ -89,27 +89,26 @@ def best_domains(
     alone. ``max_evalue`` drops a sequence whose best family has a full-sequence E-value over it,
     even if another family is under it.
     """
-    thresholds = dict(domE=domE, incE=incE, incdomE=incdomE, domZ=domZ)
+    thresholds = dict(Z=Z, E=E, domE=domE, incE=incE, incdomE=incdomE, domZ=domZ)
     options = {name: value for name, value in thresholds.items() if value is not None}
     best = {}
-    for hits in pyhmmer.hmmer.hmmsearch(
-        models, sequences, cpus=cpus, Z=Z, E=E, **options
-    ):
+    for hits in pyhmmer.hmmer.hmmsearch(models, sequences, cpus=cpus, **options):
         for hit in hits.included:
-            domains = [d for d in hit.domains if d.included]
+            # HMMER can include a domain it does not report, if domE is under incdomE
+            domains = [d for d in hit.domains if d.reported and d.included]
             if not domains:
                 continue
             current = best.get(hit.name)
             if current is None or _rank(hit.score, hit.evalue) > _rank(
-                current.hit.score, current.hit.evalue
+                current.score, current.evalue
             ):
                 # max() keeps the first of equally ranked domains
                 domain = max(domains, key=lambda d: _rank(d.score, d.i_evalue))
                 best[hit.name] = _match(domain)
     if max_evalue is not None:
         best = {
-            name: domain
-            for name, domain in best.items()
-            if reported_evalue(domain.hit.evalue) <= max_evalue
+            name: match
+            for name, match in best.items()
+            if reported_evalue(match.evalue) <= max_evalue
         }
     return best
