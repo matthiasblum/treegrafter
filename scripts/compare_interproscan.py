@@ -60,10 +60,25 @@ def read_interproscan(path: str) -> dict:
     return results
 
 
+def close(field: str, a: str, b: str) -> bool:
+    if field in ("family", "node_id"):
+        return a == b
+    a, b = float(a), float(b)
+    if field.endswith("evalue"):
+        return max(a, b) <= 2 * min(a, b)
+    return abs(a - b) <= 1
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("treegrafter", help="TSV output of treegrafter")
     parser.add_argument("interproscan", help="JSON Lines output of InterProScan 6")
+    parser.add_argument(
+        "--approximate",
+        action="store_true",
+        help="accept scores that differ by up to 1 bit, E-values by a factor of 2, and "
+        "coordinates by 1 residue (the family and the node must be the same)",
+    )
     args = parser.parse_args()
     ours = read_treegrafter(args.treegrafter)
     theirs = read_interproscan(args.interproscan)
@@ -79,6 +94,7 @@ def main() -> int:
                 f"{field}: treegrafter {ours[name][field]}, InterProScan {value}"
                 for field, value in theirs[name].items()
                 if ours[name][field] != value
+                and not (args.approximate and close(field, ours[name][field], value))
             ]
         different += bool(differences)
         for difference in differences:

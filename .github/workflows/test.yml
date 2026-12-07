@@ -46,7 +46,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm]
+        include:
+          - os: ubuntu-latest
+          # HMMER's floating-point operations are not the same on ARM: some scores differ slightly
+          - os: ubuntu-24.04-arm
+            options: --approximate
     steps:
       - uses: actions/checkout@v7
       - uses: actions/cache/restore@v6
@@ -69,4 +73,4 @@ jobs:
             --msf data/PANTHER19.0_data/Tree_MSF \
             -i tests/data/sample.faa \
             -o treegrafter.tsv
-      - run: python scripts/compare_interproscan.py treegrafter.tsv tests/data/interproscan.jsonl
+      - run: python scripts/compare_interproscan.py treegrafter.tsv tests/data/interproscan.jsonl ${{ matrix.options }}
