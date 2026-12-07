@@ -10,7 +10,7 @@ from pyhmmer.plan7 import HMMFile
 
 from . import paint
 from .graft import graft
-from .search import DEFAULT_E, DEFAULT_Z, best_domains
+from .search import DEFAULT_E, DEFAULT_Z, Match, best_domains
 
 log = logging.getLogger(__name__)
 
@@ -121,10 +121,10 @@ class TreeGrafter:
         names = [seq.name for seq in block]
         for i, seq in enumerate(block):
             seq.name = str(i)
-        domains = {int(i): domain for i, domain in self._search(block).items()}
+        matches = {int(i): match for i, match in self._search(block).items()}
         # graft family by family, so that each family's files are read once
-        by_family = sorted(domains, key=lambda i: domains[i].alignment.hmm_name)
-        results = {i: self._result(names[i], domains[i]) for i in by_family}
+        by_family = sorted(matches, key=lambda i: matches[i].family)
+        results = {i: self._result(names[i], matches[i]) for i in by_family}
         return [results[i] for i in sorted(results)]
 
     def scan(self, sequence: str, name: str = "query") -> Result | None:
@@ -135,47 +135,41 @@ class TreeGrafter:
         results = self.run([(name, sequence)])
         return results[0] if results else None
 
-    def _search(self, block: DigitalSequenceBlock) -> dict:
+    def _search(self, block: DigitalSequenceBlock) -> dict[str, Match]:
         with HMMFile(self.hmm) as fh:
             if not self.pressed:
                 return best_domains(fh, block, cpus=self.threads, **self.options)
             with fh.optimized_profiles() as profiles:
                 return best_domains(profiles, block, cpus=self.threads, **self.options)
 
-    def _result(self, query_id: str, domain) -> Result:
-        hit, aln = domain.hit, domain.alignment
-        family = aln.hmm_name.split(".")[0]  # PTHR10000.orig.30.pir
+    def _result(self, query_id: str, match: Match) -> Result:
+        family = match.family
         try:
-            node = graft(self.msf_dir, family, domain, self.threads)
+            node = graft(self.msf_dir, match, self.threads)
         except ValueError as exc:
             log.warning("%s: cannot graft onto %s: %s", query_id, family, exc)
             node = None
         entry = None
         if self.annotations is not None and node is not None:
             entry = self._annotations(family).get(node)
-        subfamily, go_terms, protein_class, graft_point = entry or (
-            None,
-            None,
-            None,
-            None,
-        )
+        subfamily, go_terms, protein_class, graft_point = entry or [None] * 4
         return Result(
             query_id=query_id,
             panther_id=subfamily or family,
             family=family,
             subfamily=subfamily,
             node_id=node,
-            score=hit.score,
-            evalue=hit.evalue,
-            domain_score=domain.score,
-            domain_evalue=domain.i_evalue,
-            hmm_start=aln.hmm_from,
-            hmm_end=aln.hmm_to,
-            hmm_length=aln.hmm_length,
-            ali_start=aln.target_from,
-            ali_end=aln.target_to,
-            env_start=domain.env_from,
-            env_end=domain.env_to,
+            score=match.score,
+            evalue=match.evalue,
+            domain_score=match.domain_score,
+            domain_evalue=match.domain_evalue,
+            hmm_start=match.hmm_start,
+            hmm_end=match.hmm_end,
+            hmm_length=match.hmm_length,
+            ali_start=match.ali_start,
+            ali_end=match.ali_end,
+            env_start=match.env_start,
+            env_end=match.env_end,
             graft_point=graft_point,
             go_terms=tuple(go_terms.split(",")) if go_terms else (),
             protein_class=protein_class,

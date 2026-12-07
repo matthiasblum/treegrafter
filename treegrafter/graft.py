@@ -13,6 +13,9 @@ from pathlib import Path
 
 import pyepang
 from Bio import Phylo
+from Bio.Phylo.NewickIO import NewickError
+
+from .search import Match
 
 log = logging.getLogger(__name__)
 
@@ -20,17 +23,16 @@ log = logging.getLogger(__name__)
 _TRANSLATE = str.maketrans({"U": "X", "O": "X", "J": "X", "*": "X", "~": "-"})
 
 
-def aligned_query(domain, width: int) -> str:
-    """The domain's sequence as a row of the family's reference alignment.
+def aligned_query(match: Match, width: int) -> str:
+    """The matched sequence as a row of the family's reference alignment.
 
-    The alignment's columns are the HMM's match states: ``hmm_from - 1`` gaps, the residue (or
+    The alignment's columns are the HMM's match states: ``hmm_start - 1`` gaps, the residue (or
     gap) aligned to each match state, leaving out insertions ('.' in the HMM line), then gaps up
     to ``width``.
     """
-    aln = domain.alignment
-    pairs = zip(aln.hmm_sequence, aln.target_sequence, strict=True)
+    pairs = zip(match.hmm_sequence, match.target_sequence, strict=True)
     residues = "".join(target for hmm, target in pairs if hmm != ".")
-    row = ("-" * (aln.hmm_from - 1) + residues).upper().translate(_TRANSLATE)
+    row = ("-" * (match.hmm_start - 1) + residues).upper().translate(_TRANSLATE)
     if len(row) > width:
         raise ValueError(
             f"aligned query ({len(row)} columns) longer than the alignment ({width})"
@@ -47,7 +49,7 @@ def _family(msf_dir: Path, family: str):
         tips = Phylo.read(
             msf_dir / f"{family}.bifurcate.newick", "newick"
         ).get_terminals()
-    except OSError as exc:
+    except (OSError, ValueError, NewickError) as exc:
         log.warning("%s: cannot graft: %s", family, exc)
         return None
 
@@ -82,19 +84,19 @@ def node_id(jplace_tree: str, tree, placements) -> str:
     return tree.common_ancestor([leaf.name for leaf in ancestor.get_terminals()]).name
 
 
-def graft(msf_dir: Path, family: str, domain, threads: int = 0) -> str | None:
-    """The AN node of the family tree the domain's sequence is grafted to (None if it cannot be).
+def graft(msf_dir: Path, match: Match, threads: int = 0) -> str | None:
+    """The AN node of the family tree the sequence is grafted to (None if it cannot be).
 
     Raises ValueError if this sequence cannot be placed.
     """
-    data = _family(msf_dir, family)
+    data = _family(msf_dir, match.family)
     if data is None:
         return None
     alignment, tree = data
-    query = [("query", aligned_query(domain, len(alignment[0][1])))]
+    query = [("query", aligned_query(match, len(alignment[0][1])))]
     # the reference masked with the query's gaps, as when epa-ng places this query alone
     reference = pyepang.Reference(
-        msf_dir / f"{family}.bifurcate.newick", alignment, "WAG", mask_with=query
+        msf_dir / f"{match.family}.bifurcate.newick", alignment, "WAG", mask_with=query
     )
     result = reference.place(
         query, heuristic="fixed", heuristic_threshold=0.05, threads=threads
