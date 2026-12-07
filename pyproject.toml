@@ -35,9 +35,6 @@ test = ["pytest>=7"]
 [project.scripts]
 treegrafter = "treegrafter.cli:main"
 
-[tool.hatch.build.targets.sdist]
-exclude = ["legacy"]
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
