@@ -71,22 +71,25 @@ def main(argv: list[str] | None = None) -> int:
             domZ=args.domZ,
             max_evalue=args.max_evalue,
         )
-    except (OSError, ValueError) as exc:
+        stdout = contextlib.nullcontext(sys.stdout)
+        # opened before the search, to fail early if it cannot be written
+        with open(args.output, "w") if args.output != "-" else stdout as out:
+            _write(grafter.run(args.input), args.format, out)
+    except (OSError, ValueError, EOFError) as exc:
         print(f"treegrafter: error: {exc}", file=sys.stderr)
         return 2
-    results = grafter.run(args.input)
-
-    stdout = contextlib.nullcontext(sys.stdout)
-    with open(args.output, "w") if args.output != "-" else stdout as out:
-        if args.format == "jsonl":
-            for r in results:
-                out.write(json.dumps(asdict(r)) + "\n")
-        else:
-            columns = [f.name for f in fields(Result)]
-            out.write("\t".join(columns) + "\n")
-            for r in results:
-                out.write("\t".join(_tsv(getattr(r, c)) for c in columns) + "\n")
     return 0
+
+
+def _write(results: list[Result], format: str, out) -> None:
+    if format == "jsonl":
+        for r in results:
+            out.write(json.dumps(asdict(r)) + "\n")
+    else:
+        columns = [f.name for f in fields(Result)]
+        out.write("\t".join(columns) + "\n")
+        for r in results:
+            out.write("\t".join(_tsv(getattr(r, c)) for c in columns) + "\n")
 
 
 def _tsv(value) -> str:
