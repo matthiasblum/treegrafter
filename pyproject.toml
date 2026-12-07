@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "treegrafter"
-version = "0.1.0dev0"
+version = "0.1.0"
 description = "Phylogenetic tree-based annotation of proteins."
 readme = "README.md"
 license = "Apache-2.0"
