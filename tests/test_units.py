@@ -10,12 +10,12 @@ from types import SimpleNamespace as NS
 import pyepang
 import pytest
 from Bio import Phylo
-
-from treegrafter import paint
 from treegrafter.cli import main as treegrafter
 from treegrafter.graft import aligned_query, node_id
 from treegrafter.paint import parse_line
 from treegrafter.prepare import main as prepare
+
+from treegrafter import paint
 
 # -- aligned query ---------------------------------------------------------------------------
 
@@ -131,7 +131,6 @@ def test_read_another_format(tmp_path):
 def test_prepare(tmp_path, capsys, name):
     assert prepare([str(write_paint(tmp_path / name)), str(tmp_path / "out")]) == 0
     assert "2 families written" in capsys.readouterr().err
-    # as EBI's prepare writes it: the file's nodes, in its order
     assert (tmp_path / "out" / "PTHR1.json").read_text() == json.dumps(
         {
             "AN0": ["PTHR1:SF2", "GO:0000001,GO:0000002", "PC00001", "PTN1"],
@@ -149,6 +148,7 @@ def test_hidden_modules_run(module):
     proc = subprocess.run(
         [sys.executable, "-W", "error", "-m", module, "--help"],
         capture_output=True,
+        check=False,
         text=True,
     )
     assert proc.returncode == 0, proc.stderr
