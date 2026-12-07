@@ -1,0 +1,72 @@
+name: Test
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "23 3 */6 * *"
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.12", "3.13", "3.14", "3.15"]
+        include:
+          - {os: ubuntu-24.04-arm, python-version: "3.13"}
+          - {os: macos-15, python-version: "3.13"}  # arm64
+          - {os: macos-15-intel, python-version: "3.13"}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install ".[test]"
+      - run: python -m pytest -v
+
+  panther-data:
+    name: PANTHER data
+    runs-on: ubuntu-latest
+    steps:
+      - id: cache
+        uses: actions/cache@v6
+        with:
+          path: PANTHER19.0_data_trees_hmms_only.tar.gz
+          key: panther-19.0
+          lookup-only: true
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: wget -nv https://data.pantherdb.org/ftp/downloads/TreeGrafter/PANTHER19.0_data_trees_hmms_only.tar.gz
+
+  interproscan:
+    name: Comparison with InterProScan 6 (${{ matrix.os }})
+    needs: panther-data
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache/restore@v6
+        with:
+          path: PANTHER19.0_data_trees_hmms_only.tar.gz
+          key: panther-19.0
+          fail-on-cache-miss: true
+      - run: |
+          mkdir data
+          tar -xzf PANTHER19.0_data_trees_hmms_only.tar.gz -C data --exclude='*.h3?'
+          rm PANTHER19.0_data_trees_hmms_only.tar.gz
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+      - run: python -m pip install .
+      - run: gunzip tests/data/sample.faa.gz tests/data/interproscan.jsonl.gz
+      - run: |
+          treegrafter \
+            --hmm data/PANTHER19.0_data/famhmm/binHmm \
+            --msf data/PANTHER19.0_data/Tree_MSF \
+            -i tests/data/sample.faa \
+            -o treegrafter.tsv
+      - run: python scripts/compare_interproscan.py treegrafter.tsv tests/data/interproscan.jsonl
