@@ -15,6 +15,8 @@ keywords = ["bioinformatics", "PANTHER", "protein families", "phylogenetic place
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
     "Programming Language :: Python :: 3.12",
@@ -29,11 +31,23 @@ dependencies = [
     "biopython>=1.80",
 ]
 
+[project.urls]
+Repository = "https://github.com/matthiasblum/treegrafter"
+Issues = "https://github.com/matthiasblum/treegrafter/issues"
+
 [project.optional-dependencies]
 test = ["pytest>=7"]
 
 [project.scripts]
 treegrafter = "treegrafter.cli:main"
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+    "/.github",
+    "/scripts",
+    "/tests/data/interproscan.jsonl.gz",
+    "/tests/data/sample.faa.gz",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
