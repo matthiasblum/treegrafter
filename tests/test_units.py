@@ -20,27 +20,27 @@ from treegrafter.prepare import main as prepare
 # -- aligned query ---------------------------------------------------------------------------
 
 
-def domain(hmm, target, hmm_from):
-    return NS(alignment=NS(hmm_sequence=hmm, target_sequence=target, hmm_from=hmm_from))
+def match(hmm, target, hmm_start):
+    return NS(hmm_sequence=hmm, target_sequence=target, hmm_start=hmm_start)
 
 
 def test_aligned_query_drops_inserts_and_pads():
     # HMM columns 3..7; '.' marks two inserted residues; '-' a deleted match state
     assert (
-        aligned_query(domain("ac..gTk", "MKlrW-U", hmm_from=3), width=10)
+        aligned_query(match("ac..gTk", "MKlrW-U", hmm_start=3), width=10)
         == "--MKW-X---"
     )
 
 
 def test_aligned_query_nonstandard_residues():
-    assert aligned_query(domain("abcd", "uojx", 1), 4) == "XXXX"
+    assert aligned_query(match("abcd", "uojx", 1), 4) == "XXXX"
 
 
 def test_aligned_query_too_long():
     with pytest.raises(ValueError, match="longer than the alignment"):
-        aligned_query(domain("abcd", "MKLW", 5), width=6)
+        aligned_query(match("abcd", "MKLW", 5), width=6)
     with pytest.raises(ValueError):  # alignment lines of different lengths
-        aligned_query(domain("abcd", "MKL", 1), width=6)
+        aligned_query(match("abcd", "MKL", 1), width=6)
 
 
 # -- node mapping ----------------------------------------------------------------------------
