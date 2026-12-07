@@ -35,7 +35,7 @@ def parse_line(line: str) -> tuple[str, str, list]:
     return (
         family,
         node,
-        [subfamily, ",".join(go_terms) or None, protein_class, graft_point],
+        [subfamily, ",".join(go_terms) or None, protein_class, graft_point or None],
     )
 
 
