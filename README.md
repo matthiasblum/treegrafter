@@ -34,16 +34,16 @@ TreeGrafter uses three parts of the PANTHER data:
   plain or gzipped. Without them, sequences are still assigned to families and grafted, but get
   no subfamily, GO terms, protein class or graft point.
 
-To download them for PANTHER 19.0:
+To download them for PANTHER 20.0:
 
 ```bash
-wget https://data.pantherdb.org/ftp/downloads/TreeGrafter/PANTHER19.0_data_trees_hmms_only.tar.gz
-tar -xzf PANTHER19.0_data_trees_hmms_only.tar.gz  # PANTHER19.0_data/famhmm and PANTHER19.0_data/Tree_MSF
-wget https://data.pantherdb.org/ftp/downloads/paint/19.0/2026-08-28/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz
+wget https://data.pantherdb.org/ftp/downloads/TreeGrafter/PANTHER20.0_data.tar.gz
+tar -xzf PANTHER20.0_data.tar.gz  # PANTHER20.0_data/famhmm and PANTHER20.0_data/Tree_MSF
+wget https://data.pantherdb.org/ftp/downloads/paint/20.0/2026-12-15/PAINT_TreeGrafter_Annotations_TOTAL.txt.gz
 ```
 
 PANTHER updates the PAINT annotations more often than the HMMs and trees: its releases for
-PANTHER 19.0 are in <https://data.pantherdb.org/ftp/downloads/paint/19.0/>.
+PANTHER 20.0 are in <https://data.pantherdb.org/ftp/downloads/paint/20.0/>.
 
 <!-- Pressing the HMMs (`binHmm.h3m`, `.h3i`, `.h3f` and `.h3p` next to `binHmm`) lets TreeGrafter
 read them in under a second instead of about 30 s. If those files are not present, create them
@@ -59,8 +59,8 @@ python -m treegrafter.press PANTHER19.0_data/famhmm/binHmm
 
 ```bash
 treegrafter \
-    --hmm PANTHER19.0_data/famhmm/binHmm \
-    --msf PANTHER19.0_data/Tree_MSF \
+    --hmm PANTHER20.0_data/famhmm/binHmm \
+    --msf PANTHER20.0_data/Tree_MSF \
     --annotations PAINT_TreeGrafter_Annotations_TOTAL.txt.gz \
     -i proteins.fasta \
     -o results.tsv \
@@ -140,8 +140,8 @@ and coordinates are numbers.
 from treegrafter import TreeGrafter
 
 tg = TreeGrafter(
-    "PANTHER19.0_data/famhmm/binHmm",
-    "PANTHER19.0_data/Tree_MSF",
+    "PANTHER20.0_data/famhmm/binHmm",
+    "PANTHER20.0_data/Tree_MSF",
     "PAINT_TreeGrafter_Annotations_TOTAL.txt.gz",
     threads=8,
 )
